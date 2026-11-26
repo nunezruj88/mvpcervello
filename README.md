@@ -1,6 +1,6 @@
 # MVP Cervelló
 
-Web para un LXC: **http://10.8.1.106:8083**. Código independiente en `/var/www/mvp-cervello`, datos en `/var/lib/mvp-cervello/mvp.sqlite3`, servicio propio y backend privado `127.0.0.1:8092`.
+Web para un LXC, accesible en el puerto 8083. Código independiente en `/var/www/mvp-cervello`, datos en `/var/lib/mvp-cervello/mvp.sqlite3`, servicio propio y backend privado `127.0.0.1:8092`.
 
 ## Qué puedes hacer
 
@@ -80,7 +80,7 @@ curl -I http://127.0.0.1:8083/
 curl --fail -u administrador http://127.0.0.1:8083/health
 ```
 
-La primera petición devuelve 401; la segunda, tras la contraseña, `{"status":"ok"}`. Abre **http://10.8.1.106:8083** y sube tu archivo extraído del vídeo, dejándolo parcial si no contiene todo el partido. El backend 8092 no se expone a la red. Si hay firewall, permitir solo 8083 desde tu LAN real. Esta configuración es para tu red local; no incluye publicación externa ni cambios de Tunnel.
+La primera petición devuelve 401; la segunda, tras la contraseña, `{"status":"ok"}`. Abre `http://IP_DEL_SERVIDOR:8083` y sube tu archivo extraído del vídeo, dejándolo parcial si no contiene todo el partido. El backend 8092 no se expone a la red. Si hay firewall, permitir solo 8083 desde tu LAN real. Esta configuración es para tu red local; no incluye publicación externa ni cambios de Tunnel.
 
 ## Actualizar y respaldar
 
