@@ -49,14 +49,17 @@ class StandingsImportTests(unittest.TestCase):
 
     def test_options_use_all_local_categories(self):
         options = self.call('/api/standings/options', 'GET')['body']['options']
-        self.assertEqual(len(options), 3)
+        self.assertEqual(len(options), 2)
         self.assertIn(self.destination, options)
         self.assertIn(self.preinfantil, options)
 
-    def test_junior_destination_available_without_matches_and_saved_separately(self):
+    def test_junior_destination_available_with_uploaded_match_and_saved_separately(self):
+        match = dict(id='j0', date='2026-10-03', home='MVP CERVELLÓ', away='Rival', competition='Primera Fase - Nivell C - 08', competition_date='2026-10-01', events=[dict(team='MVP CERVELLÓ', category='Júnior masculí')])
+        with app.connect() as con:
+            con.execute('INSERT INTO matches VALUES (?,?)', (match['id'], json.dumps(match)))
         options = self.call('/api/standings/options', 'GET')['body']['options']
         junior = next(o for o in options if o['competition'].endswith('08'))
-        self.assertEqual(junior['category'], 'Junior masculí')
+        self.assertEqual(junior['category'], 'Júnior masculí')
         raw = base64.b64encode(JUNIOR_HTML.encode()).decode()
         result = self.call(payload=junior | dict(filename='junior.html', data=raw, preview=True))
         self.assertEqual(result['status'], '200 OK')
@@ -73,6 +76,19 @@ class StandingsImportTests(unittest.TestCase):
         options = self.call('/api/standings/options', 'GET')['body']['options']
         self.assertEqual(len(options), 3)
         self.assertEqual(sum(o['competition'] == 'Primera fase - Nivel C - 8' for o in options), 1)
+
+    def test_any_uploaded_cadet_group_is_offered_and_importable(self):
+        match = dict(id='cadet', date='2026-12-13', home='MVP CERVELLÓ', away='Rival', competition='Primera Fase - Nivell C - 05', competition_date='2026-10-01', events=[dict(team='MVP CERVELLÓ', category='Cadet masculí')])
+        with app.connect() as con:
+            con.execute('INSERT INTO matches VALUES (?,?)', (match['id'], json.dumps(match)))
+        options = self.call('/api/standings/options', 'GET')['body']['options']
+        self.assertTrue(any(o['category'] == 'Cadet masculí' and o['competition'] == 'Primera Fase - Nivell C - 05' for o in options))
+        cadet = dict(category='Cadet masculí', competition='Primera Fase - Nivell C - 05', competition_date='2026-10-01')
+        html = HTML.replace('C.t. Pre-infantil Masculí', 'C.t. Cadet Masculí Promoció').replace('Nivell C - 10', 'Nivell C - 05')
+        raw = base64.b64encode(html.encode()).decode()
+        self.assertEqual(self.call(payload=cadet | dict(filename='cadet.html', data=raw))['status'], '201 Created')
+        wrong = base64.b64encode(MINI_HTML.encode()).decode()
+        self.assertEqual(self.call(payload=cadet | dict(filename='mini.html', data=wrong, preview=True))['status'], '400 Bad Request')
 
     def test_mini_html_cannot_replace_junior_classification(self):
         junior = dict(category='Junior masculí', competition='Primera Fase - Nivell C - 08', competition_date='2026-10-01')

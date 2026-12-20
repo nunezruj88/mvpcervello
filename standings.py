@@ -15,6 +15,10 @@ SOURCES = {
 class StandingsError(Exception):
     pass
 
+def competition_group(name):
+    found = re.search(r'-(\d+)$', name)
+    return int(found[1]) if found else None
+
 def scope(category, competition, start):
     if not all(isinstance(v, str) for v in (category, competition, start)):
         raise StandingsError('Selección de competición inválida.')
@@ -23,8 +27,10 @@ def scope(category, competition, start):
         name = DEFAULT_COMPETITION
     if re.fullmatch(r'PRIMERA FASE-NIVEL C-0?8', name):
         name = 'PRIMERA FASE-NIVEL C-08'
-    if start != '2026-10-01' or name not in SOURCES:
-        raise StandingsError('Esta competición no tiene una fuente de clasificación configurada.')
+    if not norm(category) or not re.fullmatch(r'PRIMERA FASE-NIVEL C-\d+', name):
+        raise StandingsError('Esta competición no tiene un grupo reconocible (p. ej. «Primera Fase - Nivell C - 05»).')
+    if name != DEFAULT_COMPETITION:
+        name = re.sub(r'-(\d+)$', lambda m: '-%02d' % int(m[1]), name)
     return [norm(category), start, name]
 
 class ClassificationParser(HTMLParser):
@@ -96,8 +102,11 @@ class ClassificationParser(HTMLParser):
         if self.row_depth is not None and text:
             self.parts.append(text)
 
-def parse_standings(html, competition=DEFAULT_COMPETITION):
-    source = SOURCES[competition]
+def parse_standings(html, competition=DEFAULT_COMPETITION, category=None):
+    source = SOURCES.get(competition)
+    if source is None:
+        # Manual import of any group: the saved page must match the chosen group and category.
+        source = dict(url='', category=None, group=competition_group(competition), match_category=re.sub(r'[^A-Z]', '', norm(category or '')))
     parser = ClassificationParser(source)
     parser.feed(html)
     rows = []
@@ -111,7 +120,8 @@ def parse_standings(html, competition=DEFAULT_COMPETITION):
             raise StandingsError('La clasificación recibida no es válida.')
         rows.append(row)
     title = ' '.join(parser.title)
-    if not rows or not parser.correct_group or source['category'] != norm(title):
+    category_ok = norm(title) == source['category'] if source['category'] else bool(source['match_category']) and source['match_category'] in re.sub(r'[^A-Z]', '', norm(title))
+    if not rows or not parser.correct_group or not category_ok:
         raise StandingsError('No se ha podido leer la clasificación oficial. Puede haber una verificación de seguridad. Se conserva la copia anterior.')
     return dict(rows=rows, round=parser.round, source_url=source['url'], title=title, group=f"Primera fase · Nivel C · Grupo {source['group']:02d}")
 

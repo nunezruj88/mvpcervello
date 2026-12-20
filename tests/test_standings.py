@@ -49,7 +49,8 @@ class StandingsTests(unittest.TestCase):
         for name in ['Primera Fase - Nivell C - 10', 'Primera fase - Nivel C - 01', 'Primera fase – Nivel C – 1']:
             self.assertEqual(scope('Preinfantil', name, '2026-10-01'), expected)
         with self.assertRaises(StandingsError):
-            scope('Preinfantil', 'Primera fase - Nivel C - 2', '2026-10-01')
+            scope('Preinfantil', 'Copa de campeones', '2026-10-01')
+        self.assertEqual(scope('Cadet masculí', 'Primera Fase - Nivell C - 5', '2026-10-01')[2], 'PRIMERA FASE-NIVEL C-05')
 
     def test_junior_group_names_share_scope(self):
         names = ['Primera Fase - Nivell C - 08', 'Primera fase - Nivel C - 8']

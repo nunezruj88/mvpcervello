@@ -79,12 +79,6 @@ def standings_import_options():
             except StandingsError:
                 continue
             options.setdefault(key, destination)
-    # Make the newly configured junior destination available before its first match.
-    for competition, source in SOURCES.items():
-        if source.get('import_category') and not any(json.loads(key)[2] == competition for key in options):
-            destination = dict(category=source['import_category'], competition=source['import_competition'], competition_date='2026-10-01')
-            key = json.dumps(standings_scope(destination['category'], destination['competition'], destination['competition_date']))
-            options[key] = destination
     return sorted(options.values(), key=lambda v: (norm(v['category']), v['competition_date'], norm(v['competition'])))
 
 def application(env, start_response):
@@ -162,7 +156,7 @@ def application(env, start_response):
                     html = raw.decode('utf-8-sig')
                 except UnicodeDecodeError:
                     html = raw.decode('cp1252')
-                snapshot = parse_standings(html, scope[2])
+                snapshot = parse_standings(html, scope[2], destination['category'])
             except (StandingsError, UnicodeError) as exc:
                 raise ImportError(str(exc)) from exc
             key = json.dumps(scope)
